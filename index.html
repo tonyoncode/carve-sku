@@ -46,6 +46,8 @@ body.wide{max-width:980px}
 .szbtns button:hover{border-color:#4d9bff}
 #szsend{flex:2;background:#2ea043;border-color:#2ea043;color:#fff;font-size:20px;font-weight:700}
 #szsend:hover{background:#3fb950}
+.sidetabs{display:flex;gap:8px}
+.sidetabs .tg{flex:1;text-align:center}
 #sstat{font-size:13px;color:#8b93a1;margin-top:8px;word-break:break-word}
 </style></head><body>
 <div class="top"><h1>Carve SKU Finder</h1><div class="tgs"><button id="anntog" class="tg on" type="button">/announce: ON</button><button id="autotog" class="tg" type="button">Auto send: OFF</button><button id="sizetog" class="tg on" type="button">Sizes: ON</button></div></div>
@@ -58,11 +60,9 @@ body.wide{max-width:980px}
 <div class="hint">Click a size to type it in chat: <i>$110 Memphis Gauze Dress S</i>. Click the name/price to type it without a size.</div>
 </div>
 <div id="side">
-<b>Sizes</b>
+<div class="sidetabs"><button id="tabsz" class="tg on" type="button">Sizes</button><button id="tabmd" class="tg" type="button">Mac Duggal</button></div>
 <div class="szgrid" id="szgrid"></div>
 <div id="sstat"></div>
-<div style="margin-top:22px"><b>Brand</b></div>
-<div class="szgrid" id="brgrid" style="grid-template-columns:repeat(2,1fr)"></div>
 </div>
 </div>
 <script>
@@ -231,33 +231,33 @@ function stopListen(){
   rec=null;track=null;
 }
 lbtn.onclick=()=>listening?(stopListen(),lst.textContent='Stopped'):startListen();
-/* ===== Brand: just remembers a prefix for sizes, never types/sends ===== */
-const BRANDS=['Karlie','Carve Design'];
-let brand='';try{brand=localStorage.getItem('brand')||''}catch(e){}
-const brGrid=document.getElementById('brgrid');
-BRANDS.forEach(b=>{
-  const c=document.createElement('span');c.className='chip';c.textContent=b;c.style.fontSize='16px';
-  if(b===brand)c.classList.add('on');
-  c.onclick=()=>{
-    brand=(brand===b)?'':b; // click again to turn off
-    [...brGrid.children].forEach(x=>x.classList.toggle('on',x.textContent===brand));
-    try{localStorage.setItem('brand',brand)}catch(e){}
-  };
-  brGrid.appendChild(c);
-});
 /* ===== Sizes: one click types it ===== */
-const SIZES=['XXS','XS','S','M','L','XL','2X','3X','4X'];
+const SIZESETS={
+  sz:['XXS','XS','S','M','L','XL','2X','3X','4X'],
+  md:Array.from({length:16},(_,i)=>String(i*2)) // 0,2,4,...,30
+};
 const szGrid=document.getElementById('szgrid'),sstat=document.getElementById('sstat');
-SIZES.forEach(l=>{
-  const c=document.createElement('span');c.className='chip';c.textContent=l;
-  c.onclick=()=>{
-    const msg=(brand?brand+' ':'')+'Size: '+l;
-    copyText(msg);window.postMessage({type:'skubundl-type',text:(ann.checked?'/announce ':'')+msg},'*');
-    [...szGrid.children].forEach(x=>x.classList.remove('on'));c.classList.add('on');
-    lastSku=sstat;sstat.textContent='Size - copied: '+msg;
-  };
-  szGrid.appendChild(c);
-});
+const tabBtns={sz:document.getElementById('tabsz'),md:document.getElementById('tabmd')};
+function renderSizes(set){
+  szGrid.innerHTML='';
+  Object.keys(tabBtns).forEach(k=>tabBtns[k].classList.toggle('on',k===set));
+  SIZESETS[set].forEach(l=>{
+    const c=document.createElement('span');c.className='chip';c.textContent=l;
+    c.onclick=()=>{
+      const msg='Size: '+l;
+      copyText(msg);window.postMessage({type:'skubundl-type',text:(ann.checked?'/announce ':'')+msg},'*');
+      [...szGrid.children].forEach(x=>x.classList.remove('on'));c.classList.add('on');
+      lastSku=sstat;sstat.textContent='Size - copied: '+msg;
+    };
+    szGrid.appendChild(c);
+  });
+  sstat.textContent='';
+  try{localStorage.setItem('sizeset',set)}catch(e){}
+}
+tabBtns.sz.onclick=()=>renderSizes('sz');
+tabBtns.md.onclick=()=>renderSizes('md');
+let startSet='sz';try{if(localStorage.getItem('sizeset')==='md')startSet='md'}catch(e){}
+renderSizes(startSet);
 /* ===== Sizes panel on/off ===== */
 const side=document.getElementById('side'),tog=document.getElementById('sizetog');
 function showSizes(on){
