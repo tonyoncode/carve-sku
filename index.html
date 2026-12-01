@@ -61,6 +61,8 @@ body.wide{max-width:980px}
 <b>Sizes</b>
 <div class="szgrid" id="szgrid"></div>
 <div id="sstat"></div>
+<div style="margin-top:22px"><b>Brand</b></div>
+<div class="szgrid" id="brgrid" style="grid-template-columns:repeat(2,1fr)"></div>
 </div>
 </div>
 <script>
@@ -229,13 +231,27 @@ function stopListen(){
   rec=null;track=null;
 }
 lbtn.onclick=()=>listening?(stopListen(),lst.textContent='Stopped'):startListen();
+/* ===== Brand: just remembers a prefix for sizes, never types/sends ===== */
+const BRANDS=['Karlie','Carve Design'];
+let brand='';try{brand=localStorage.getItem('brand')||''}catch(e){}
+const brGrid=document.getElementById('brgrid');
+BRANDS.forEach(b=>{
+  const c=document.createElement('span');c.className='chip';c.textContent=b;c.style.fontSize='16px';
+  if(b===brand)c.classList.add('on');
+  c.onclick=()=>{
+    brand=(brand===b)?'':b; // click again to turn off
+    [...brGrid.children].forEach(x=>x.classList.toggle('on',x.textContent===brand));
+    try{localStorage.setItem('brand',brand)}catch(e){}
+  };
+  brGrid.appendChild(c);
+});
 /* ===== Sizes: one click types it ===== */
 const SIZES=['XXS','XS','S','M','L','XL','2X','3X','4X'];
 const szGrid=document.getElementById('szgrid'),sstat=document.getElementById('sstat');
 SIZES.forEach(l=>{
   const c=document.createElement('span');c.className='chip';c.textContent=l;
   c.onclick=()=>{
-    const msg='Size: '+l;
+    const msg=(brand?brand+' ':'')+'Size: '+l;
     copyText(msg);window.postMessage({type:'skubundl-type',text:(ann.checked?'/announce ':'')+msg},'*');
     [...szGrid.children].forEach(x=>x.classList.remove('on'));c.classList.add('on');
     lastSku=sstat;sstat.textContent='Size - copied: '+msg;
